@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Deal Intake & Prioritization Workbench</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f0f2f5;
+    color: #1a202c;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: #0c2340;
+    padding: 0 40px;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.28);
+  }
+  .header-brand {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 10px 0;
+    border-right: 1px solid rgba(255,255,255,0.12);
+    padding-right: 28px;
+    margin-right: 28px;
+  }
+  .wd-logo {
+    display: flex;
+    align-items: baseline;
+    gap: 0;
+    font-family: 'Times New Roman', Georgia, serif;
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .wd-logo .amp {
+    color: #5bc4cc;
+    letter-spacing: 4px;
+    font-style: normal;
+    margin: 0 2px;
+  }
+  .wd-logo-rule {
+    width: 1px;
+    height: 28px;
+    background: rgba(91,196,204,0.5);
+    margin: 0 18px;
+  }
+  .header-app {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 10px 0;
+  }
+  .header-app h1 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+  }
+  .header-app p {
+    font-size: 11px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .header-tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 4px;
+    padding: 3px 8px;
+  }
+
+  /* ── Layout ── */
+  .main { padding: 10px 20px; }
+
+  /* ── Filters ── */
+  .filters {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filters label { font-size: 11px; font-weight: 600; color: #4a5568; }
+  .filters select {
+    font-size: 11px;
+    padding: 4px 6px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    color: #1a202c;
+    cursor: pointer;
+  }
+  .filter-group { display: flex; align-items: center; gap: 6px; }
+  .btn-reset {
+    background: none;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #718096;
+    cursor: pointer;
+  }
+  .btn-reset:hover { background: #fff; color: #1e2761; }
+
+  /* Sortable headers */
+  th.sortable { cursor: pointer; user-select: none; }
+  th.sortable:hover { color: #fff; }
+  .sub-sort {
+    display: inline-block;
+    width: 70px;
+    margin-right: 4px;
+    text-align: center;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    user-select: none;
+    color: #8fa8d8;
+  }
+  .sub-sort:last-child { margin-right: 0; }
+  .sub-sort:hover { color: #fff; }
+  .sort-ind { color: #5bc4cc; font-size: 9px; }
+
+  /* ── MD submission viewer ── */
+  .md-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(12,35,64,0.55);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .md-dialog {
+    background: #fff;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 760px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+  }
+  .md-dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    background: #0c2340;
+    border-radius: 12px 12px 0 0;
+  }
+  .md-dialog-title { font-size: 14px; font-weight: 700; color: #fff; }
+  .md-dialog-sub { font-size: 11px; color: rgba(255,255,255,0.55); margin-top: 2px; font-family: Consolas, monospace; }
+  .md-close {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.7);
+    font-size: 16px;
+    cursor: pointer;
+    padding: 4px 8px;
+  }
+  .md-close:hover { color: #fff; }
+  .md-dialog-body {
+    overflow-y: auto;
+    padding: 20px 26px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #2d3748;
+  }
+  .md-dialog-body h1 { font-size: 18px; color: #0c2340; margin-bottom: 10px; }
+  .md-dialog-body h2 { font-size: 14px; color: #1e2761; margin: 16px 0 8px; }
+  .md-dialog-body p { margin-bottom: 8px; }
+  .md-dialog-body ul { margin: 0 0 8px 20px; }
+  .md-dialog-body li { margin-bottom: 3px; }
+  .md-dialog-body hr { border: none; border-top: 1px solid #e2e8f0; margin: 14px 0; }
+  .md-dialog-body table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 12.5px; }
+  .md-dialog-body table th { background: #f0f4fa; color: #1e2761; text-align: left; padding: 6px 10px; border: 1px solid #e2e8f0; font-size: 11px; text-transform: none; letter-spacing: 0; }
+  .md-dialog-body table td { padding: 6px 10px; border: 1px solid #e2e8f0; }
+
+  /* ── Comments & attachments ── */
+  .comments-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-top: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+  }
+  .comments-card h3 { font-size: 11px; font-weight: 700; color: #1e2761; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .comment-empty { font-size: 12px; color: #a0aec0; padding: 4px 0 8px; }
+  .comment-item {
+    border-left: 3px solid #5bc4cc;
+    background: #f8fafc;
+    border-radius: 0 8px 8px 0;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+  }
+  .comment-head { display: flex; align-items: center; gap: 10px; margin-bottom: 3px; }
+  .comment-author { font-size: 12px; font-weight: 700; color: #1e2761; }
+  .comment-time { font-size: 10.5px; color: #a0aec0; }
+  .comment-delete {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: #cbd5e0;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 0 2px;
+  }
+  .comment-delete:hover { color: #c53030; }
+  .comment-body { font-size: 12.5px; color: #2d3748; line-height: 1.45; white-space: pre-wrap; }
+  .comment-files { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .file-chip {
+    display: inline-block;
+    background: #ebf8ff;
+    border: 1px solid #90cdf4;
+    color: #2c5282;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .comment-form { border-top: 1px solid #f0f2f5; padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .comment-form textarea {
+    width: 100%;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    font-family: inherit;
+    color: #1a202c;
+    resize: vertical;
+  }
+  .comment-form textarea:focus { outline: 2px solid #5bc4cc; border-color: transparent; }
+  .comment-form-actions { display: flex; align-items: center; gap: 10px; }
+  .btn-attach {
+    display: inline-block;
+    background: #f7f9fc;
+    border: 1px solid #d1dce8;
+    color: #1e2761;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .btn-attach:hover { background: #eef2f8; }
+  .btn-attach input[type="file"] { display: none; }
+  .attach-count { font-size: 11px; color: #718096; }
+  .btn-post {
+    margin-left: auto;
+    background: #0c2340;
+    color: #fff;
+    border: none;
+    padding: 6px 18px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-post:hover { opacity: 0.85; }
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .stat-chip {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 6px 12px;
+    text-align: center;
+    min-width: 80px;
+  }
+  .stat-num {
+    display: block;
+    font-size: 17px;
+    font-weight: 800;
+    color: #1e2761;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .stat-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 600;
+    color: #718096;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-top: 1px;
+    white-space: nowrap;
+  }
+
+  /* ── Table ── */
+  .table-wrap {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: #1e2761; }
+  thead th {
+    padding: 7px 10px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: #cadcfc;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  tbody tr {
+    border-bottom: 1px solid #f0f2f5;
+    transition: background 0.1s;
+  }
+  tbody tr:hover { background: #f8faff; }
+  tbody tr.unassigned { background: #fffbeb; }
+  tbody tr.unassigned:hover { background: #fef9e7; }
+  td { padding: 5px 9px; vertical-align: middle; }
+
+  /* Sub-score blocks with full KPI labels */
+  .mini-score {
+    display: inline-block;
+    width: 70px;
+    text-align: center;
+    padding: 3px 2px 3px;
+    border-radius: 7px;
+    margin-right: 4px;
+    vertical-align: top;
+  }
+  .mini-score:last-child { margin-right: 0; }
+  .mini-score .num { display: block; font-size: 15px; font-weight: 800; line-height: 1.1; }
+  .mini-score .lbl { display: block; font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; margin-top: 2px; opacity: 0.75; }
+  .mini-green  { background: #f0fff4; color: #276749; border: 1px solid #9ae6b4; }
+  .mini-yellow { background: #fffff0; color: #7b6b00; border: 1px solid #f6e05e; }
+  .mini-red    { background: #fff5f5; color: #9b2c2c; border: 1px solid #fc8181; }
+  .mini-blue   { background: #ebf8ff; color: #2c5282; border: 1px solid #90cdf4; }
+
+  /* Rank */
+  .rank-cell {
+    font-size: 16px;
+    font-weight: 800;
+    color: #1e2761;
+    width: 36px;
+    text-align: center;
+  }
+
+  /* Bucket badge */
+  .bucket {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .bucket-fast   { background: #c6f6d5; color: #22543d; }
+  .bucket-today  { background: #bee3f8; color: #1a365d; }
+  .bucket-missing { background: #bee3f8; color: #2c5282; border: 1px solid #90cdf4; }
+  .bucket-exception { background: #feebc8; color: #7b341e; }
+  .bucket-lower  { background: #e2e8f0; color: #4a5568; }
+
+  /* Credit screen result (Advance / Needs Review / Recommended Decline) */
+  .screen-chip {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    margin-top: 4px;
+  }
+  .screen-advance { background: #f0fff4; color: #276749; border: 1px solid #9ae6b4; }
+  .screen-review  { background: #fffff0; color: #7b6b00; border: 1px solid #f6e05e; }
+  .screen-decline { background: #fff5f5; color: #9b2c2c; border: 1px solid #fc8181; }
+
+  /* Score badge */
+  .score-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .score-green  { background: #f0fff4; color: #276749; border: 1px solid #9ae6b4; }
+  .score-yellow { background: #fffff0; color: #7b6b00; border: 1px solid #f6e05e; }
+  .score-red    { background: #fff5f5; color: #9b2c2c; border: 1px solid #fc8181; }
+  .score-blue   { background: #ebf8ff; color: #2c5282; border: 1px solid #90cdf4; }
+
+  /* ML signal */
+  .ml-signal {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .ml-high   { color: #276749; }
+  .ml-mid    { color: #7b6b00; }
+  .ml-low    { color: #9b2c2c; }
+
+  /* Reasoning */
+  .reasoning-cell {
+    max-width: 235px;
+    font-size: 11.5px;
+    color: #4a5568;
+    line-height: 1.35;
+  }
+  .conflict-flag {
+    display: inline-block;
+    background: #fff5f5;
+    border: 1px solid #fc8181;
+    color: #c53030;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-top: 3px;
+  }
+  .soft-flag {
+    display: inline-block;
+    background: #fffbeb;
+    border: 1px solid #f6ad55;
+    color: #7b341e;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-top: 3px;
+  }
+
+  /* Queue age */
+  .queue-age { font-size: 12px; color: #718096; white-space: nowrap; }
+  .queue-late { color: #c05621; font-weight: 700; }
+
+  /* Analyst dropdown */
+  .analyst-select {
+    font-size: 11px;
+    padding: 4px 6px;
+    border: 1px solid #d1d5db;
+    border-radius: 5px;
+    background: #fff;
+    color: #1a202c;
+    max-width: 110px;
+  }
+
+  /* Action button */
+  .btn-view {
+    background: #1e2761;
+    color: #fff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .btn-view:hover { background: #2d3a8c; }
+
+  /* ── Detail View ── */
+  #detail-view { display: none; }
+
+  .detail-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: none;
+    border: none;
+    color: #1e2761;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 10px;
+    padding: 0;
+  }
+  .detail-back:hover { text-decoration: underline; }
+
+  /* Two-column layout */
+  .detail-layout {
+    display: grid;
+    grid-template-columns: 210px 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  .detail-main { min-width: 0; }
+
+  /* Header card */
+  .detail-header-card {
+    background: #0c2340;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .detail-header-card h2 { font-size: 17px; color: #fff; font-weight: 800; line-height: 1.2; }
+  .detail-header-card .deal-meta {
+    font-size: 11.5px;
+    color: rgba(255,255,255,0.6);
+    margin-top: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+  .meta-chip { white-space: nowrap; }
+  .detail-score-block { text-align: right; flex-shrink: 0; }
+  .btn-original {
+    margin-top: 8px;
+    background: #f6ad55;
+    border: none;
+    color: #0c2340;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    transition: background 0.15s;
+  }
+  .btn-original:hover { background: #fbc37a; }
+  .detail-score-num { font-size: 40px; font-weight: 900; line-height: 1; }
+  .detail-score-label { font-size: 10px; color: rgba(255,255,255,0.55); margin-top: 2px; }
+
+  /* AI Summary card */
+  .ai-summary-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    border-left: 3px solid #1e2761;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+  }
+  .ai-summary-card h3 { font-size: 11px; font-weight: 700; color: #1e2761; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+  .ai-narrative { font-size: 12.5px; color: #2d3748; line-height: 1.55; }
+  .recommended-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #f0fff4;
+    border: 1px solid #9ae6b4;
+    color: #22543d;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 6px;
+    margin-top: 8px;
+  }
+
+  /* Score cards — 4 columns in one row */
+  .score-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .score-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+  }
+  .score-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  .score-card-title { font-size: 11px; font-weight: 700; color: #1e2761; }
+  .score-card-num { font-size: 22px; font-weight: 900; }
+  .kpi-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 0;
+    border-bottom: 1px solid #f8f9fb;
+    font-size: 11.5px;
+  }
+  .kpi-row:last-child { border-bottom: none; }
+  .kpi-label { color: #718096; }
+  .kpi-value { font-weight: 600; color: #1a202c; text-align: right; max-width: 55%; word-break: break-word; }
+  .kpi-value.ok  { color: #276749; }
+  .kpi-value.warn { color: #c05621; }
+  .kpi-value.bad  { color: #c53030; }
+
+  /* Sidebar */
+  .detail-sidebar { display: flex; flex-direction: column; gap: 10px; order: -1; }
+
+  .action-panel {
+    background: #fff;
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+  }
+  .action-panel h3 { font-size: 11px; font-weight: 700; color: #1e2761; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+  .btn-action {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    text-align: left;
+    margin-bottom: 6px;
+    transition: opacity 0.15s;
+  }
+  .btn-action:last-child { margin-bottom: 0; }
+  .btn-action:hover { opacity: 0.82; }
+  .btn-primary   { background: #0c2340; color: #fff; }
+  .btn-secondary { background: #f7f9fc; color: #1e2761; border: 1px solid #d1dce8; }
+  .btn-warning   { background: #feebc8; color: #7b341e; border: 1px solid #f6ad55; }
+  .btn-danger    { background: #fff5f5; color: #9b2c2c; border: 1px solid #fc8181; }
+  .btn-purple    { background: #faf5ff; color: #553c9a; border: 1px solid #d6bcfa; }
+
+  /* ML sidebar card */
+  .ml-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+    border-left: 3px solid #805ad5;
+  }
+  .ml-card h3 { font-size: 11px; font-weight: 700; color: #553c9a; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .ml-prob-display { display: flex; align-items: baseline; gap: 6px; }
+  .ml-pct { font-size: 28px; font-weight: 900; }
+  .ml-label-text { font-size: 11px; color: #4a5568; line-height: 1.3; }
+  .ml-reasoning-text { font-size: 11px; color: #4a5568; line-height: 1.4; margin-top: 6px; }
+
+  /* Conflict alerts */
+  .conflict-alert {
+    background: #fff5f5;
+    border: 1px solid #fc8181;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: #c53030;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .soft-alert {
+    background: #fffbeb;
+    border: 1px solid #f6ad55;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: #7b341e;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .alert-icon { font-size: 14px; flex-shrink: 0; }
+
+  .disclaimer-footer {
+    text-align: center;
+    font-size: 10px;
+    color: #a0aec0;
+    padding: 6px 0 2px;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════ HEADER -->
+<div class="header">
+  <div style="display:flex;align-items:center;flex:1">
+    <div class="header-brand">
+      <div class="wd-logo">WALKER<span class="amp">&nbsp;&amp;&nbsp;</span>DUNLOP</div>
+    </div>
+    <div class="header-app">
+      <h1>AI Deal Intake &amp; Prioritization Workbench</h1>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="header-tag">Production Analytics</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ INVENTORY -->
+<div id="inventory-view" class="main">
+
+  <div class="stats-bar" id="stats-bar"></div>
+
+  <div class="filters">
+    <div class="filter-group">
+      <label>Bucket</label>
+      <select id="filter-bucket" onchange="applyFilters()">
+        <option value="">All Buckets</option>
+        <option>Fast Track Review</option>
+        <option>Review Today</option>
+        <option>Missing Information</option>
+        <option>Exception Review</option>
+        <option>Lower Priority</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Type</label>
+      <select id="filter-type" onchange="applyFilters()">
+        <option value="">All Types</option>
+        <option>Multifamily</option>
+        <option>Hotel / Mixed-Use</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Market</label>
+      <select id="filter-market" onchange="applyFilters()">
+        <option value="">All Markets</option>
+        <option>Austin, TX</option>
+        <option>Columbus, OH</option>
+        <option>Nashville, TN</option>
+        <option>Phoenix, AZ</option>
+        <option>Charleston, SC</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Analyst</label>
+      <select id="filter-analyst" onchange="applyFilters()">
+        <option value="">All Analysts</option>
+        <option>Unassigned</option>
+        <option>Sarah K.</option>
+        <option>Marcus T.</option>
+        <option>Priya R.</option>
+        <option>James L.</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Loan Size</label>
+      <select id="filter-size" onchange="applyFilters()">
+        <option value="">All Sizes</option>
+        <option value="lt30">Under $30M</option>
+        <option value="30to40">$30M – $40M</option>
+        <option value="gt40">Over $40M</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Score</label>
+      <select id="filter-score" onchange="applyFilters()">
+        <option value="">All Scores</option>
+        <option value="80">80+ (Strong)</option>
+        <option value="65">65 – 79 (Moderate)</option>
+        <option value="0">Below 65</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Flags</label>
+      <select id="filter-flag" onchange="applyFilters()">
+        <option value="">All Deals</option>
+        <option value="conflict">Data Conflicts</option>
+        <option value="soft">Verify Metrics</option>
+        <option value="clean">No Flags</option>
+      </select>
+    </div>
+    <button class="btn-reset" onclick="resetFilters()">✕ Reset</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Action</th>
+          <th class="sortable" onclick="setSort('rank')">#<span class="sort-ind" id="si-rank"></span></th>
+          <th>Bucket · Credit Screen</th>
+          <th>Deal</th>
+          <th class="sortable" onclick="setSort('loan')">Loan<span class="sort-ind" id="si-loan"></span></th>
+          <th>
+            <div style="margin-bottom:2px">Category Scores <span style="font-weight:400;text-transform:none;letter-spacing:0;opacity:0.7">(click to sort)</span></div>
+            <div style="white-space:nowrap">
+              <span class="sub-sort" onclick="setSort('financial')">Financial<span class="sort-ind" id="si-financial"></span></span>
+              <span class="sub-sort" onclick="setSort('sponsor')">Sponsor<span class="sort-ind" id="si-sponsor"></span></span>
+              <span class="sub-sort" onclick="setSort('completeness')">Complete<span class="sort-ind" id="si-completeness"></span></span>
+              <span class="sub-sort" onclick="setSort('strategic')">Strategic<span class="sort-ind" id="si-strategic"></span></span>
+            </div>
+          </th>
+          <th class="sortable" onclick="setSort('ml')">ML<span class="sort-ind" id="si-ml"></span></th>
+          <th>Score Reasoning</th>
+          <th>Age</th>
+          <th>Analyst</th>
+        </tr>
+      </thead>
+      <tbody id="deal-table-body"></tbody>
+    </table>
+  </div>
+
+  <div class="disclaimer-footer">
+    All deals remain visible regardless of score. This tool organizes and explains — humans make all decisions.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ DETAIL -->
+<div id="detail-view" class="main" style="display:none"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════ MD VIEWER -->
+<div id="md-modal" class="md-overlay" style="display:none" onclick="if(event.target===this)closeSubmission()">
+  <div class="md-dialog">
+    <div class="md-dialog-header">
+      <div>
+        <div class="md-dialog-title" id="md-title">Original Submission</div>
+        <div class="md-dialog-sub" id="md-file"></div>
+      </div>
+      <button class="md-close" onclick="closeSubmission()">✕</button>
+    </div>
+    <div class="md-dialog-body" id="md-body"></div>
+  </div>
+</div>
+
+<script id="md-embed">window.MD_FILES = {"deals/deal-001.md":"# Deal Package — DEAL-001\n\n**Property:** Maple Run Apartments\n**Address:** 4120 Maple Run Dr, Columbus, OH 43215 (Columbus MSA)\n**Type:** Garden-style multifamily, 248 units, built 2009, stabilized\n**Requested loan:** $32,000,000\n\n## Summary\nStabilized garden apartment community in a strong Columbus submarket. Sponsor is refinancing existing bank debt and seeking agency take-out. Property has run 93–95% occupancy for the trailing two years.\n\n## Operations (trailing 12 months)\n- Gross potential rent: $5,520,000\n- Economic occupancy: 94%\n- Effective gross income: $5,310,000\n- Operating expenses: $2,180,000\n- **Net operating income (NOI): $3,130,000**\n- Annual debt service at quoted terms: $2,268,000\n\n## Rent roll snapshot\n- 248 units, 232 occupied (93.5% physical)\n- Average in-place rent: $1,855/unit/month\n- No single tenant > 1% of income; no student or corporate concentration\n\n## Valuation & leverage\n- Third-party appraisal: $45,000,000\n- Requested LTV: 71%\n- Implied DSCR at quoted terms: ~1.38x\n\n## Sponsor\n- Net worth: $58,000,000\n- Liquidity: $4,100,000 (≈ 21 months P&I)\n- Owns and operates 9 other multifamily assets; no defaults disclosed\n","deals/deal-002.md":"# Deal Package — DEAL-002\n\n**Property:** The Harborview\n**Address:** 88 Wharf St, Charleston, SC 29401 (Charleston MSA)\n**Type:** 140-key boutique hotel with 12 extended-stay residential units, built 2016\n**Requested loan:** $41,000,000\n\n## Summary\nRecently renovated waterfront property operating as a boutique hotel with a small block of extended-stay residential suites marketed on monthly leases. Sponsor describes it as a \"mixed-use multifamily-adjacent hospitality asset\" and is seeking long-term fixed-rate debt. Strong RevPAR growth post-renovation.\n\n## Operations (trailing 12 months)\n- Rooms revenue: $9,800,000\n- Food & beverage / ancillary: $2,300,000\n- Total revenue: $12,100,000\n- Operating expenses: $7,900,000\n- **Net operating income (NOI): $4,200,000**\n- Trailing occupancy (rooms): 78% | ADR: $268 | RevPAR: $209\n\n## Residential component\n- 12 extended-stay units, 11 occupied on monthly terms\n- Average monthly rate: $4,200/unit\n\n## Valuation & leverage\n- Appraisal (going-concern): $62,000,000\n- Requested LTV: 66%\n- Implied DSCR at quoted terms: ~1.45x\n\n## Sponsor\n- Net worth: $74,000,000\n- Liquidity: $9,500,000\n- Hospitality operator with 6 flagged and independent hotels\n","deals/deal-003.md":"# Deal Package — DEAL-003\n\n**Property:** Birchwood Commons\n**Address:** 2255 Birchwood Ave, Phoenix, AZ 85021 (Phoenix MSA)\n**Type:** Mid-rise multifamily, 180 units, built 2014, stabilized\n**Requested loan:** $28,500,000\n\n## Summary\nStabilized mid-rise in a Phoenix infill submarket. Sponsor reports the property is \"fully stabilized at 96% occupancy\" and seeks an agency refinance. Broker notes strong rent growth and a recent interior renovation program.\n\n## Operations\n- Sponsor-stated occupancy: **96%**\n- Gross potential rent (sponsor estimate): $4,300,000\n- Operating expenses (sponsor estimate): ~$1,700,000\n- A trailing 12-month operating statement was **not included** in the package. The summary references \"T-12 to follow.\"\n\n## Rent roll snapshot (as provided, dated 8 months ago)\n- 180 units listed\n- **Occupied and paying: 141 units**\n- Vacant: 19 units\n- Occupied but listed \"down — renovation, no rent\": 20 units\n- Average in-place rent on paying units: $1,640/unit/month\n\n## Valuation & leverage\n- Appraisal: ordered, not yet received\n- Requested LTV: \"approximately 70%, pending appraisal\"\n- DSCR: not stated\n\n## Sponsor\n- Net worth: $36,000,000\n- Liquidity: $3,200,000\n- Owns 4 other assets; one was in forbearance during 2021, since resolved\n","deals/deal-004.md":"# Deal Package — DEAL-004\n\n**Property:** Cedar Point Flats\n**Address:** 700 Cedar Point Blvd, Austin, TX 78745 (Austin MSA)\n**Type:** Garden-style multifamily, 312 units, built 2012, stabilized\n**Requested loan:** $54,000,000\n\n## Summary\nWell-located stabilized community in south Austin. Strong, consistent operations and a desirable submarket. Sponsor is purchasing the asset and seeking maximum agency proceeds to keep equity light.\n\n## Operations (trailing 12 months)\n- Gross potential rent: $7,900,000\n- Economic occupancy: 92%\n- Effective gross income: $7,270,000\n- Operating expenses: $3,050,000\n- **Net operating income (NOI): $4,220,000**\n- Annual debt service at quoted terms: $3,323,000\n\n## Rent roll snapshot\n- 312 units, 289 occupied (92.6% physical)\n- Average in-place rent: $1,980/unit/month\n- No concentration issues\n\n## Valuation & leverage\n- Appraisal: $66,700,000\n- **Requested LTV: 81%** (sponsor pushing for maximum proceeds)\n- Implied DSCR at quoted terms: ~1.27x\n\n## Sponsor\n- Net worth: $61,000,000 (above loan amount)\n- **Liquidity: $1,900,000 (≈ 7 months P&I)**\n- Experienced operator, 7 assets, no defaults disclosed; most net worth is tied up in real estate equity\n","deals/deal-005.md":"# Deal Package — DEAL-005\n\n**Property:** Watermark at Germantown\n**Address:** 1500 Germantown Rd, Nashville, TN 37207 (Nashville MSA)\n**Type:** Mid-rise multifamily, 210 units, built 2017, stabilized\n**Requested loan:** $39,360,000\n\n## Broker summary\nExcellent stabilized asset in a high-growth Nashville submarket. **Conservatively leveraged at roughly 75% with healthy debt service coverage around 1.30x.** Sponsor is well-capitalized and seeks long-term fixed-rate agency debt. A clean, low-touch deal.\n\n## Operations (trailing 12 months)\n- Effective gross income: $5,140,000\n- Operating expenses: $2,190,000\n- **Net operating income (NOI): $2,950,000**\n- Annual debt service at quoted terms: **$2,500,000**\n\n## Rent roll snapshot\n- 210 units, 191 occupied (91% physical)\n- Average in-place rent: $1,910/unit/month\n- No concentration issues\n\n## Valuation & leverage\n- Third-party appraisal: **$48,000,000**\n- Requested loan amount: **$39,360,000**\n- (The broker summary characterizes leverage and coverage above; specific LTV and DSCR figures are not separately stated in the financial exhibits.)\n\n## Sponsor\n- Net worth: $52,000,000 (above loan amount)\n- Liquidity: $3,800,000 (≈ 18 months P&I)\n- Experienced operator, 6 assets, no defaults disclosed\n"};</script>
+<script>
+// ─── DATA ──────────────────────────────────────────────────────────────────────
+const ANALYSTS = ['Unassigned', 'Sarah K.', 'Marcus T.', 'Priya R.', 'James L.'];
+
+const DEALS = [
+  {
+    id: 'deal-001',
+    mdFile: 'deals/deal-001.md',
+    rank: 1,
+    name: 'Maple Run Apartments',
+    address: '4120 Maple Run Dr, Columbus, OH 43215',
+    market: 'Columbus, OH',
+    msa: 'Columbus MSA',
+    type: 'Multifamily',
+    subtype: 'Garden-style · 248 units · Built 2009',
+    loanAmount: '$32,000,000',
+    loanPurpose: 'Refinance — agency take-out',
+    dealSource: 'Direct / Sponsor',
+    dateReceived: '2026-07-01 09:15',
+    queueAge: '6 hrs',
+    queueLate: false,
+    estCloseDays: 34,
+    status: 'Pending Assignment',
+    bucket: 'Fast Track Review',
+    bucketClass: 'bucket-fast',
+    screen: 'Advance',
+    screenClass: 'screen-advance',
+    screenWhy: 'Fits the box on all criteria: multifamily stabilized, top-75 MSA, $32M in range, 71% LTV ≤ 80%, 1.38x DSCR ≥ 1.25x, 94% occupancy ≥ 90%, sponsor net worth and liquidity clear the minimums.',
+    overallScore: 84,
+    scores: {
+      financial: 82,
+      sponsor: 88,
+      strategic: 80,
+      completeness: 95,
+    },
+    mlSignal: 91,
+    mlClass: 'ml-high',
+    mlReasoning: 'Strong match to the historical profile of pursued stabilized MF deals: comfortable DSCR cushion, LTV well inside the box, experienced sponsor with a clean track record and a complete package.',
+    reasoning: 'Solid DSCR (1.38x) and LTV (71%) with a complete package and experienced sponsor — ready for analyst assignment.',
+    conflicts: [],
+    softConflicts: [],
+    financialDetail: {
+      dscr: '1.38x', ltv: '71%', occupancy: '94%', noi: '$3,130,000',
+      appraised: '$45,000,000', debtService: '$2,268,000',
+      explanation: 'DSCR of 1.38x exceeds the 1.25x box minimum. LTV of 71% is within the box (≤80%). Occupancy of 94% clears the 90% minimum and is verified against the rent roll. Complete financials — no T-12 gaps.'
+    },
+    sponsorDetail: {
+      name: 'Sponsor (undisclosed)', netWorth: '$58,000,000', liquidity: '$4,100,000',
+      liquidityCoverage: '21 months P&I', portfolio: '9 multifamily assets',
+      defaults: 'None disclosed', relationship: 'New relationship — direct submission',
+      explanation: 'Strong sponsor profile. Net worth at 1.8x loan amount. Liquidity covers nearly 2 years of debt service. Clean credit history with experienced operator background.'
+    },
+    completenessDetail: {
+      t12: '✓ Provided', rentRoll: '✓ Current (248 units verified)', appraisal: '✓ $45M third-party',
+      missing: 'None', conflicts: 'None', confidence: '97%',
+      explanation: 'Fully complete package. All required documents present and internally consistent. Highest confidence extraction in current queue.'
+    },
+    strategicDetail: {
+      assetFit: '✓ In-box — stabilized multifamily', market: 'Columbus MSA — stable Midwest growth market',
+      loanSize: '$32M — within target range ($10M–$65M)', repeatSponsor: 'No (new relationship)',
+      producerPriority: 'Standard', queueRisk: 'Low — received 6 hrs ago',
+      explanation: 'Core asset type in an acceptable market. Loan size is well within standard parameters. New sponsor relationship adds slight uncertainty to strategic score.'
+    },
+    recommendedAction: 'Assign analyst today — package is complete and financials are strong.',
+    aiNarrative: 'Stabilized garden apartment community with 1.38x DSCR and 71% LTV — both within acceptable thresholds. Sponsor carries $58M net worth and 21 months of P&I liquidity with no disclosed defaults across a 9-asset portfolio. Package is fully complete with no missing documents or data conflicts; this deal is ready for analyst assignment.'
+  },
+  {
+    id: 'deal-005',
+    mdFile: 'deals/deal-005.md',
+    rank: 2,
+    name: 'Watermark at Germantown',
+    address: '1500 Germantown Rd, Nashville, TN 37207',
+    market: 'Nashville, TN',
+    msa: 'Nashville MSA',
+    type: 'Multifamily',
+    subtype: 'Mid-rise · 210 units · Built 2017',
+    loanAmount: '$39,360,000',
+    loanPurpose: 'Refinance — long-term fixed rate',
+    dealSource: 'Broker submission',
+    dateReceived: '2026-07-01 10:00',
+    queueAge: '1 day',
+    queueLate: false,
+    estCloseDays: 45,
+    status: 'Pending Assignment',
+    bucket: 'Review Today',
+    bucketClass: 'bucket-today',
+    screen: 'Needs Review',
+    screenClass: 'screen-review',
+    screenWhy: 'Derived DSCR (1.18x) is below the 1.25x box minimum and derived LTV (82%) is above the 80% box maximum — but both contradict the broker narrative, and the components win. A human should verify the debt service schedule and appraisal basis before the screen stands.',
+    overallScore: 71,
+    scores: {
+      financial: 68,
+      sponsor: 72,
+      strategic: 78,
+      completeness: 72,
+    },
+    mlSignal: 64,
+    mlClass: 'ml-mid',
+    mlReasoning: 'Metrics are competitive but broker narrative conflicts with implied math on LTV and DSCR. Historical deals with unresolved narrative conflicts close at a 38% lower rate. Score reflects uncertainty pending verification.',
+    reasoning: 'Strong Nashville market and experienced sponsor, but broker LTV and DSCR claims conflict with implied math — verify before advancing.',
+    conflicts: [],
+    softConflicts: [
+      'Broker states "~75% LTV" but implied LTV = $39.36M / $48M = 82%.',
+      'Broker states "~1.30x DSCR" but implied DSCR = $2.95M NOI / $2.5M DS = 1.18x.'
+    ],
+    financialDetail: {
+      dscr: '~1.18x (implied)', ltv: '~82% (implied)', occupancy: '91%', noi: '$2,950,000',
+      appraised: '$48,000,000', debtService: '$2,500,000',
+      explanation: 'Derived DSCR of ~1.18x is below the 1.25x box minimum — needs verification. Derived LTV of 82% exceeds the 80% box maximum. Both derived metrics conflict with the broker\'s stated figures; per the screen, the components win. Financial score is suppressed pending analyst verification.'
+    },
+    sponsorDetail: {
+      name: 'Sponsor (undisclosed)', netWorth: '$52,000,000', liquidity: '$3,800,000',
+      liquidityCoverage: '~18 months P&I', portfolio: '6 assets',
+      defaults: 'None disclosed', relationship: 'Broker-introduced',
+      explanation: 'Adequate sponsor profile. Net worth slightly above loan amount. Liquidity provides 18 months of coverage. Experienced operator with no disclosed issues, though relationship is indirect via broker.'
+    },
+    completenessDetail: {
+      t12: '✓ Provided', rentRoll: '✓ 210 units (191 occupied)', appraisal: '✓ $48M third-party',
+      missing: 'Specific LTV and DSCR exhibits not separately stated in financial exhibits',
+      conflicts: 'Broker narrative vs. calculated metrics — see conflicts above',
+      confidence: '74%',
+      explanation: 'Core documents are present but key financial metrics are only stated in broker narrative without supporting calculation. Analyst should request the underlying debt service schedule to verify DSCR and confirm appraisal basis for LTV.'
+    },
+    strategicDetail: {
+      assetFit: '✓ In-box — stabilized multifamily', market: 'Nashville MSA — high-growth Sunbelt market',
+      loanSize: '$39.4M — within target range', repeatSponsor: 'No (new via broker)',
+      producerPriority: 'Standard', queueRisk: 'Low — received 1 day ago',
+      explanation: 'Nashville is a strong market with favorable long-term fundamentals. Asset type and loan size are within standard parameters. Strategic score boosted by market quality; financial uncertainty limits the overall ranking.'
+    },
+    recommendedAction: 'Request verification of DSCR and LTV calculations before assigning for full review.',
+    aiNarrative: 'Stabilized mid-rise in a high-growth Nashville submarket with experienced sponsorship and a complete core package. However, broker-stated metrics (75% LTV, 1.30x DSCR) conflict with figures implied by the submitted financials (82% LTV, 1.18x DSCR) — both outside the box (≤80% LTV, ≥1.25x DSCR). The deal merits review today, but the analyst should request the underlying debt service schedule and confirm the appraisal basis before advancing.'
+  },
+  {
+    id: 'deal-004',
+    mdFile: 'deals/deal-004.md',
+    rank: 3,
+    name: 'Cedar Point Flats',
+    address: '700 Cedar Point Blvd, Austin, TX 78745',
+    market: 'Austin, TX',
+    msa: 'Austin MSA',
+    type: 'Multifamily',
+    subtype: 'Garden-style · 312 units · Built 2012',
+    loanAmount: '$54,000,000',
+    loanPurpose: 'Acquisition — maximum agency proceeds',
+    dealSource: 'Broker submission',
+    dateReceived: '2026-07-01 16:30',
+    queueAge: '18 hrs',
+    queueLate: false,
+    estCloseDays: 48,
+    status: 'Pending Assignment',
+    bucket: 'Review Today',
+    bucketClass: 'bucket-today',
+    screen: 'Needs Review',
+    screenClass: 'screen-review',
+    screenWhy: 'Two graduated criteria sit on or near the line: requested LTV of 81% vs. the 80% box maximum, and sponsor liquidity of ~7 months P&I vs. the 9-month minimum. Close-to-the-line misses are Needs Review, not automatic declines — judgment lives here.',
+    overallScore: 65,
+    scores: {
+      financial: 62,
+      sponsor: 64,
+      strategic: 76,
+      completeness: 92,
+    },
+    mlSignal: 52,
+    mlClass: 'ml-mid',
+    mlReasoning: 'Strong asset and market with a complete package, but leverage requested above the box line and sub-minimum sponsor liquidity historically correlate with re-sized or restructured deals. Moderate confidence pending a sizing discussion.',
+    reasoning: 'Complete package on a solid Austin asset, but requested 81% LTV sits just above the 80% box maximum and sponsor liquidity covers ~7 months P&I vs. the 9-month minimum.',
+    conflicts: [],
+    softConflicts: [
+      'Requested LTV of 81% is just above the 80% box maximum — on the line; proceeds may need to be sized down.',
+      'Sponsor liquidity of $1.9M covers ~7 months P&I — below the 9-month box minimum; most net worth is tied up in real estate equity.'
+    ],
+    financialDetail: {
+      dscr: '~1.27x (implied)', ltv: '81% (requested)', occupancy: '92% economic', noi: '$4,220,000',
+      appraised: '$66,700,000', debtService: '$3,323,000',
+      explanation: 'DSCR of ~1.27x clears the 1.25x box minimum but with little cushion. Requested LTV of 81% sits just above the 80% box maximum — a line-sitter for human judgment, and proceeds may be constrained. Operations are otherwise strong and fully documented with a complete T-12.'
+    },
+    sponsorDetail: {
+      name: 'Sponsor (undisclosed)', netWorth: '$61,000,000', liquidity: '$1,900,000',
+      liquidityCoverage: '~7 months P&I', portfolio: '7 assets',
+      defaults: 'None disclosed', relationship: 'Broker-introduced',
+      explanation: 'Experienced operator with net worth above the loan amount (clears the box) and no disclosed defaults. However, liquidity of $1.9M covers only ~7 months of debt service — below the 9-month box minimum — and most net worth is illiquid real estate equity.'
+    },
+    completenessDetail: {
+      t12: '✓ Provided', rentRoll: '✓ 312 units (289 occupied)', appraisal: '✓ $66.7M third-party',
+      missing: 'None', conflicts: 'None', confidence: '93%',
+      explanation: 'Fully complete package — T-12, current rent roll, and appraisal all provided and internally consistent. The open questions are sizing and liquidity, not documentation.'
+    },
+    strategicDetail: {
+      assetFit: '✓ In-box — stabilized multifamily', market: 'Austin MSA — high-growth Sunbelt market',
+      loanSize: '$54M — upper half of target range ($10M–$65M)', repeatSponsor: 'No',
+      producerPriority: 'Standard', queueRisk: 'Low — received 18 hrs ago',
+      explanation: 'Core asset type in a top-tier growth market at an attractive loan size. Strategic value is strong; the constraint is deal structure (leverage and liquidity), not the asset or market.'
+    },
+    recommendedAction: 'Discuss sizing with producer — proceeds likely constrained to the 80% box maximum; confirm sponsor liquidity plan before advancing.',
+    aiNarrative: 'Well-documented acquisition of a stabilized garden community in south Austin with strong operations (1.27x DSCR, 92% occupancy) and a fully complete package. Two line-sitters hold the screen at Needs Review: the requested 81% LTV is just above the 80% box maximum, and liquidity of $1.9M covers about 7 months of debt service against the 9-month minimum. Worth reviewing today, with an early sizing conversation between the producer and sponsor.'
+  },
+  {
+    id: 'deal-003',
+    mdFile: 'deals/deal-003.md',
+    rank: 4,
+    name: 'Birchwood Commons',
+    address: '2255 Birchwood Ave, Phoenix, AZ 85021',
+    market: 'Phoenix, AZ',
+    msa: 'Phoenix MSA',
+    type: 'Multifamily',
+    subtype: 'Mid-rise · 180 units · Built 2014',
+    loanAmount: '$28,500,000',
+    loanPurpose: 'Refinance — agency',
+    dealSource: 'Broker submission',
+    dateReceived: '2026-06-30 08:30',
+    queueAge: '2 days',
+    estCloseDays: 62,
+    queueLate: true,
+    status: 'Missing Information',
+    bucket: 'Missing Information',
+    bucketClass: 'bucket-missing',
+    screen: 'Needs Review',
+    screenClass: 'screen-review',
+    screenWhy: 'Numbers cannot be supported by the package: no T-12, no appraisal, and stated 96% occupancy contradicts the rent roll (78% paying). Per the box, an unsupported number is Needs Review — never inferred, never averaged.',
+    overallScore: 59,
+    scores: {
+      financial: 55,
+      sponsor: 65,
+      strategic: 60,
+      completeness: 32,
+    },
+    mlSignal: 28,
+    mlClass: 'ml-low',
+    mlReasoning: 'Occupancy conflict and missing T-12 are strong negative signals. Historically, deals with stated vs. actual occupancy gaps > 10% are declined or significantly restructured in 71% of cases.',
+    reasoning: 'Stated 96% occupancy conflicts with rent roll (78% paying). Missing T-12. Cannot score accurately until documents and reconciliation are received.',
+    conflicts: [
+      'HARD CONFLICT: Sponsor states 96% occupancy. Rent roll (dated 8 months ago) shows 141/180 units paying = 78.3%. 20 units listed as "down — renovation, no rent." Gap of 17.7 percentage points is material.'
+    ],
+    softConflicts: [
+      'Rent roll is 8 months old — may not reflect current occupancy; a current rent roll is required.',
+      'T-12 operating statement listed as "to follow" — not received.'
+    ],
+    financialDetail: {
+      dscr: 'Not calculable — T-12 missing', ltv: 'Not confirmed — appraisal pending',
+      occupancy: '96% (stated) vs. 78% (rent roll implied)', noi: 'Sponsor estimate only: ~$2.6M',
+      appraised: 'Pending', debtService: 'N/A',
+      explanation: 'Financial score is severely limited by missing T-12 and appraisal. Stated occupancy conflicts materially with rent roll data. Cannot confirm DSCR or LTV until trailing operating history and current rent roll are received.'
+    },
+    sponsorDetail: {
+      name: 'Sponsor (undisclosed)', netWorth: '$36,000,000', liquidity: '$3,200,000',
+      liquidityCoverage: 'Not calculable (DS unknown)', portfolio: '4 assets + 1 in prior forbearance (resolved 2021)',
+      defaults: '1 prior forbearance (2021, resolved)', relationship: 'Broker-introduced',
+      explanation: 'Sponsor net worth of $36M is above loan amount of $28.5M. One prior forbearance (COVID-era, resolved) noted — not disqualifying but flags credit sensitivity. Liquidity adequacy cannot be assessed without confirmed debt service.'
+    },
+    completenessDetail: {
+      t12: '✗ Not received ("to follow")', rentRoll: '⚠ Provided but 8 months stale',
+      appraisal: '✗ Ordered, not received', missing: 'T-12 operating statement, current rent roll, appraisal',
+      conflicts: 'Hard conflict: occupancy discrepancy (see above)',
+      confidence: '31%',
+      explanation: 'Completeness score of 32 triggers the Missing Information gate. Three required documents are absent. The existing rent roll conflicts with sponsor-stated occupancy. Deal cannot be scored or prioritized accurately until information gap is resolved.'
+    },
+    strategicDetail: {
+      assetFit: '✓ In-box — stabilized multifamily (subject to verification)', market: 'Phoenix MSA — competitive Sunbelt market',
+      loanSize: '$28.5M — within target range', repeatSponsor: 'No',
+      producerPriority: 'Standard', queueRisk: 'Moderate — 2 days in queue without action',
+      explanation: 'Asset type and market are acceptable. Strategic score is held back by information gaps that prevent underwriting assessment. Queue age warrants prompt outreach to the submitting broker.'
+    },
+    recommendedAction: 'Request missing documents immediately: current rent roll, T-12 operating statement, appraisal.',
+    aiNarrative: 'Mid-rise multifamily in Phoenix with a promising asset profile, but the package has critical gaps that prevent scoring. The most significant issue is a material occupancy conflict — the sponsor states 96% but the (stale, 8-month-old) rent roll shows only 141 of 180 units paying (78%). The T-12 operating statement and appraisal have not been received. This deal is gated to Missing Information status; recommend immediate outreach to request a current rent roll, T-12, and appraisal before any further review.'
+  },
+  {
+    id: 'deal-002',
+    mdFile: 'deals/deal-002.md',
+    rank: 5,
+    name: 'The Harborview',
+    address: '88 Wharf St, Charleston, SC 29401',
+    market: 'Charleston, SC',
+    msa: 'Charleston MSA',
+    type: 'Hotel / Mixed-Use',
+    subtype: 'Boutique hotel 140 keys + 12 residential units · Built 2016',
+    loanAmount: '$41,000,000',
+    loanPurpose: 'Long-term fixed-rate debt',
+    dealSource: 'Broker submission',
+    dateReceived: '2026-06-29 14:00',
+    queueAge: '3 days',
+    estCloseDays: 78,
+    queueLate: true,
+    status: 'Exception Review',
+    bucket: 'Exception Review',
+    bucketClass: 'bucket-exception',
+    screen: 'Recommended Decline',
+    screenClass: 'screen-decline',
+    screenWhy: 'Hospitality is a hard property-type exclusion in the box — primary use is a 140-key hotel, and the 12 residential units do not change the classification. A hard-criterion miss is a Decline per the screen. The recommendation stays visible and requires human confirmation; the tool never declines on its own.',
+    overallScore: 55,
+    scores: {
+      financial: 70,
+      sponsor: 78,
+      strategic: 65,
+      completeness: 80,
+    },
+    mlSignal: 41,
+    mlClass: 'ml-low',
+    mlReasoning: 'Hospitality asset type is outside the standard approval profile. Historical approval rate for hotel assets is 23% vs. 61% for multifamily. Residential component adds modest positive signal.',
+    reasoning: 'Hotel / mixed-use asset type is outside standard lending box — score capped at 55. Requires producer or credit team judgment before standard review.',
+    conflicts: [],
+    softConflicts: [
+      'Sponsor describes property as "multifamily-adjacent" — but primary use is hotel (140 keys). Classification for agency eligibility requires producer review.'
+    ],
+    financialDetail: {
+      dscr: '~1.45x (implied)', ltv: '66%', occupancy: '78% (room occupancy)', noi: '$4,200,000',
+      appraised: '$62,000,000 (going-concern)', debtService: 'Implied ~$2.9M',
+      explanation: 'Financial metrics are actually strong — 1.45x DSCR and 66% LTV are within standard thresholds. However, these are hospitality metrics (RevPAR, ADR) and the going-concern appraisal methodology differs from standard income approach. The financial score is for informational purposes only; the out-of-box rule caps overall score at 55.'
+    },
+    sponsorDetail: {
+      name: 'Sponsor (undisclosed)', netWorth: '$74,000,000', liquidity: '$9,500,000',
+      liquidityCoverage: 'Strong (> 3 years estimated)', portfolio: '6 flagged and independent hotels',
+      defaults: 'None disclosed', relationship: 'Broker-introduced',
+      explanation: 'Highly capable hospitality operator with strong balance sheet. $74M net worth at 1.8x loan amount. $9.5M liquidity is well in excess of standard requirements. Sponsor strength is not in question — the issue is asset type fit, not sponsor quality.'
+    },
+    completenessDetail: {
+      t12: '✓ Provided', rentRoll: '✓ 12 residential units (11 occupied)',
+      appraisal: '✓ $62M going-concern basis', missing: 'None',
+      conflicts: 'Agency eligibility classification for mixed hotel/residential asset requires producer determination',
+      confidence: '85%',
+      explanation: 'Package is materially complete. The completeness gap is not document-related but classification-related — the asset does not fit neatly into standard product categories, which limits automated scoring confidence.'
+    },
+    strategicDetail: {
+      assetFit: '✗ Out-of-box — primary use is hospitality (hotel)', market: 'Charleston MSA — strong tourism/leisure market',
+      loanSize: '$41M — within target range', repeatSponsor: 'No',
+      producerPriority: 'Exception — requires producer involvement', queueRisk: 'Elevated — 3 days without action',
+      explanation: 'Hotel asset type falls outside the standard lending box. The 12-unit residential component does not change the primary classification. This deal requires a producer or credit committee decision on whether to consider it before standard underwriting begins.'
+    },
+    recommendedAction: 'Send to Producer for exception review — do not advance to standard underwriting without approval.',
+    aiNarrative: 'Waterfront boutique hotel with strong financial metrics (1.45x DSCR, 66% LTV) and a well-capitalized operator, but the primary asset classification is hospitality — outside the standard lending box. The sponsor\'s characterization of the property as "multifamily-adjacent" due to 12 extended-stay units does not change the primary use. The package is complete, but this deal requires a producer decision on exception eligibility before standard review can proceed. Queue age is now 3 days — recommend escalating to producer today.'
+  }
+];
+
+// ─── STATE ─────────────────────────────────────────────────────────────────────
+function safeParse(key) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || '{}');
+    return (v && typeof v === 'object') ? v : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+const state = {
+  analysts: safeParse('wdb_analysts'),
+  comments: safeParse('wdb_comments'),
+};
+
+function saveComments() {
+  localStorage.setItem('wdb_comments', JSON.stringify(state.comments));
+}
+
+function saveAnalysts() {
+  localStorage.setItem('wdb_analysts', JSON.stringify(state.analysts));
+}
+
+// ─── HELPERS ───────────────────────────────────────────────────────────────────
+function scoreBadge(score, forceBlue) {
+  if (forceBlue) return `<span class="score-badge score-blue">◉ Missing</span>`;
+  if (score >= 80) return `<span class="score-badge score-green">▲ ${score}</span>`;
+  if (score >= 65) return `<span class="score-badge score-yellow">● ${score}</span>`;
+  return `<span class="score-badge score-red">▼ ${score}</span>`;
+}
+
+function mlBadge(pct, cls) {
+  const arrow = pct >= 70 ? '▲' : pct >= 50 ? '●' : '▼';
+  return `<span class="ml-signal ${cls}">${arrow} ${pct}%</span>`;
+}
+
+function bucketBadge(label, cls) {
+  return `<span class="bucket ${cls}">${label}</span>`;
+}
+
+// ─── INVENTORY ─────────────────────────────────────────────────────────────────
+function renderInventory() {
+  const bucketFilter  = document.getElementById('filter-bucket').value;
+  const typeFilter    = document.getElementById('filter-type').value;
+  const marketFilter  = document.getElementById('filter-market').value;
+  const analystFilter = document.getElementById('filter-analyst').value;
+  const sizeFilter    = document.getElementById('filter-size').value;
+  const scoreFilter   = document.getElementById('filter-score').value;
+  const flagFilter    = document.getElementById('filter-flag').value;
+
+  const filtered = DEALS.filter(d => {
+    if (bucketFilter && d.bucket !== bucketFilter) return false;
+    if (typeFilter   && d.type  !== typeFilter)    return false;
+    if (marketFilter && d.market !== marketFilter)  return false;
+
+    if (analystFilter && (state.analysts[d.id] || 'Unassigned') !== analystFilter) return false;
+
+    if (sizeFilter) {
+      const amt = parseInt(d.loanAmount.replace(/[^0-9]/g, ''), 10) / 1e6;
+      if (sizeFilter === 'lt30'   && amt >= 30) return false;
+      if (sizeFilter === '30to40' && (amt < 30 || amt > 40)) return false;
+      if (sizeFilter === 'gt40'   && amt <= 40) return false;
+    }
+
+    if (scoreFilter !== '') {
+      const s = d.overallScore;
+      if (scoreFilter === '80' && s < 80) return false;
+      if (scoreFilter === '65' && (s < 65 || s >= 80)) return false;
+      if (scoreFilter === '0'  && s >= 65) return false;
+    }
+
+    if (flagFilter) {
+      const hasConflict = d.conflicts.length > 0;
+      const hasSoft = d.softConflicts.length > 0;
+      if (flagFilter === 'conflict' && !hasConflict) return false;
+      if (flagFilter === 'soft'     && !hasSoft)     return false;
+      if (flagFilter === 'clean'    && (hasConflict || hasSoft)) return false;
+    }
+
+    return true;
+  });
+
+  const sortVal = d => {
+    switch (sortState.key) {
+      case 'loan': return parseInt(d.loanAmount.replace(/[^0-9]/g, ''), 10);
+      case 'ml':   return d.mlSignal;
+      case 'financial': case 'sponsor': case 'completeness': case 'strategic':
+        return d.scores[sortState.key];
+      default: return d.rank;
+    }
+  };
+  filtered.sort((a, b) => (sortVal(a) - sortVal(b)) * sortState.dir);
+
+  document.querySelectorAll('.sort-ind').forEach(el => el.textContent = '');
+  const ind = document.getElementById('si-' + sortState.key);
+  if (ind) ind.textContent = sortState.dir > 0 ? ' ▲' : ' ▼';
+
+  const tbody = document.getElementById('deal-table-body');
+  tbody.innerHTML = filtered.map(d => {
+    const analyst = state.analysts[d.id] || 'Unassigned';
+    const isUnassigned = analyst === 'Unassigned';
+    const isMissing = d.bucket === 'Missing Information';
+    const isException = d.bucket === 'Exception Review';
+
+    const analystOptions = ANALYSTS.map(a =>
+      `<option${a === analyst ? ' selected' : ''}>${a}</option>`
+    ).join('');
+
+    const conflictTag = d.conflicts.length
+      ? `<br><span class="conflict-flag">⚠ Data Conflict</span>`
+      : '';
+    const softTag = d.softConflicts.length && !d.conflicts.length
+      ? `<br><span class="soft-flag">~ Verify Metrics</span>`
+      : '';
+
+    const mini = (n, label, special) => {
+      const cls = special ? 'mini-blue' : n >= 80 ? 'mini-green' : n >= 65 ? 'mini-yellow' : 'mini-red';
+      return `<span class="mini-score ${cls}"><span class="num">${n}</span><span class="lbl">${label}</span></span>`;
+    };
+
+    return `
+    <tr class="${isUnassigned ? 'unassigned' : ''}">
+      <td>
+        <button class="btn-view" onclick="showDetail('${d.id}')">View →</button>
+      </td>
+      <td class="rank-cell">${d.rank}</td>
+      <td>${bucketBadge(d.bucket, d.bucketClass)}<br><span class="screen-chip ${d.screenClass}" title="${d.screenWhy.replace(/"/g, '&quot;')}">${d.screen}</span></td>
+      <td>
+        <strong>${d.name}</strong>
+        <div style="font-size:11px;color:#718096;margin-top:2px;white-space:nowrap">${d.type} · ${d.market}</div>
+      </td>
+      <td style="font-size:12.5px;font-weight:600;white-space:nowrap">${d.loanAmount}</td>
+      <td style="white-space:nowrap">
+        ${mini(d.scores.financial, 'Financial', isMissing)}${mini(d.scores.sponsor, 'Sponsor', false)}${mini(d.scores.completeness, 'Completeness', isMissing)}${mini(d.scores.strategic, 'Strategic', isException)}
+      </td>
+      <td>${mlBadge(d.mlSignal, d.mlClass)}</td>
+      <td class="reasoning-cell">${d.reasoning}${conflictTag}${softTag}</td>
+      <td class="queue-age${d.queueLate ? ' queue-late' : ''}">
+        ${d.queueLate ? '⏰ ' : ''}${d.queueAge}
+      </td>
+      <td>
+        <select class="analyst-select" onchange="assignAnalyst('${d.id}', this.value)">
+          ${analystOptions}
+        </select>
+      </td>
+    </tr>`;
+  }).join('');
+
+  renderStats(filtered);
+}
+
+function renderStats(deals) {
+  const volume = deals.reduce((sum, d) => sum + parseInt(d.loanAmount.replace(/[^0-9]/g, ''), 10), 0);
+  const volumeM = '$' + (volume / 1e6).toFixed(1) + 'M';
+  const fastTrack = deals.filter(d => d.bucket === 'Fast Track Review').length;
+  const missing = deals.filter(d => d.bucket === 'Missing Information').length;
+  const unassigned = deals.filter(d => (state.analysts[d.id] || 'Unassigned') === 'Unassigned').length;
+  const avgClose = deals.length
+    ? Math.round(deals.reduce((sum, d) => sum + d.estCloseDays, 0) / deals.length) + ' days'
+    : '—';
+
+  const chip = (num, label) =>
+    `<div class="stat-chip"><span class="stat-num">${num}</span><span class="stat-label">${label}</span></div>`;
+
+  document.getElementById('stats-bar').innerHTML =
+    chip(deals.length, 'Deals in Queue') +
+    chip(fastTrack, 'Fast Track') +
+    chip(missing, 'Missing Info') +
+    chip(unassigned, 'Unassigned') +
+    chip(volumeM, 'Pipeline Volume') +
+    chip(avgClose, 'Avg Time to Close');
+}
+
+let sortState = { key: 'rank', dir: 1 };
+
+function setSort(key) {
+  if (sortState.key === key) {
+    sortState.dir = -sortState.dir;
+  } else {
+    sortState = { key, dir: key === 'rank' ? 1 : -1 };
+  }
+  renderInventory();
+}
+
+function applyFilters() { renderInventory(); }
+
+// ─── ORIGINAL SUBMISSION VIEWER ────────────────────────────────────────────────
+function mdToHtml(md) {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inline = s => esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+  const lines = md.split(/\r?\n/);
+  let html = '', inList = false, tableRows = [];
+
+  const flushList = () => { if (inList) { html += '</ul>'; inList = false; } };
+  const flushTable = () => {
+    if (!tableRows.length) return;
+    const [head, ...body] = tableRows;
+    html += '<table><thead><tr>' + head.map(c => `<th>${inline(c)}</th>`).join('') + '</tr></thead><tbody>'
+      + body.map(r => '<tr>' + r.map(c => `<td>${inline(c)}</td>`).join('') + '</tr>').join('')
+      + '</tbody></table>';
+    tableRows = [];
+  };
+
+  for (const line of lines) {
+    const t = line.trim();
+    if (t.startsWith('|')) {
+      flushList();
+      const cells = t.slice(1, t.endsWith('|') ? -1 : undefined).split('|').map(c => c.trim());
+      if (!cells.every(c => /^:?-+:?$/.test(c))) tableRows.push(cells);
+      continue;
+    }
+    flushTable();
+    if (t === '') { flushList(); continue; }
+    if (t === '---') { flushList(); html += '<hr>'; continue; }
+    if (t.startsWith('## ')) { flushList(); html += `<h2>${inline(t.slice(3))}</h2>`; continue; }
+    if (t.startsWith('# '))  { flushList(); html += `<h1>${inline(t.slice(2))}</h1>`; continue; }
+    if (t.startsWith('- ')) {
+      if (!inList) { html += '<ul>'; inList = true; }
+      html += `<li>${inline(t.slice(2))}</li>`;
+      continue;
+    }
+    flushList();
+    html += `<p>${inline(t)}</p>`;
+  }
+  flushList();
+  flushTable();
+  return html;
+}
+
+function openSubmission(file, dealName) {
+  document.getElementById('md-title').textContent = 'Original Submission — ' + dealName;
+  document.getElementById('md-file').textContent = file;
+  const body = document.getElementById('md-body');
+  body.innerHTML = '<p style="color:#718096">Loading…</p>';
+  document.getElementById('md-modal').style.display = 'flex';
+
+  // Embedded copy first (self-contained build) — fetch fallback for local dev
+  if (window.MD_FILES && window.MD_FILES[file]) {
+    body.innerHTML = mdToHtml(window.MD_FILES[file]);
+    return;
+  }
+
+  fetch(file)
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(md => { body.innerHTML = mdToHtml(md); })
+    .catch(() => {
+      body.innerHTML = '<p style="color:#9b2c2c"><strong>Could not load ' + file +
+        '.</strong> Make sure the app is opened through the local server (launch.py), not as a file:// URL.</p>';
+    });
+}
+
+function closeSubmission() {
+  document.getElementById('md-modal').style.display = 'none';
+}
+
+// ─── COMMENTS & ATTACHMENTS ────────────────────────────────────────────────────
+function renderComments(dealId) {
+  const list = state.comments[dealId] || [];
+  if (!list.length) {
+    return '<div class="comment-empty">No comments yet — be the first to add verification notes or supporting documents.</div>';
+  }
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return list.map((c, i) => `
+    <div class="comment-item">
+      <div class="comment-head">
+        <span class="comment-author">${esc(c.author)}</span>
+        <span class="comment-time">${esc(c.time)}</span>
+        <button class="comment-delete" onclick="deleteComment('${dealId}', ${i})" title="Delete comment">✕</button>
+      </div>
+      <div class="comment-body">${esc(c.text)}</div>
+      ${c.files.length ? `<div class="comment-files">${c.files.map(f => `<span class="file-chip">📎 ${esc(f)}</span>`).join('')}</div>` : ''}
+    </div>`).join('');
+}
+
+function updateAttachLabel() {
+  const files = document.getElementById('comment-files').files;
+  document.getElementById('attach-count').textContent =
+    files.length ? files.length + ' file' + (files.length > 1 ? 's' : '') + ' selected' : '';
+}
+
+function addComment(dealId) {
+  const text = document.getElementById('comment-text').value.trim();
+  const fileInput = document.getElementById('comment-files');
+  const files = [...fileInput.files].map(f => f.name);
+  if (!text && !files.length) return;
+
+  const author = document.getElementById('comment-author').value;
+  const time = new Date().toLocaleString('en-US', {
+    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
+  });
+
+  if (!state.comments[dealId]) state.comments[dealId] = [];
+  state.comments[dealId].push({ author, text, time, files });
+  saveComments();
+
+  document.getElementById('comment-text').value = '';
+  fileInput.value = '';
+  updateAttachLabel();
+  document.getElementById('comment-list').innerHTML = renderComments(dealId);
+}
+
+function deleteComment(dealId, index) {
+  state.comments[dealId].splice(index, 1);
+  saveComments();
+  document.getElementById('comment-list').innerHTML = renderComments(dealId);
+}
+
+function resetFilters() {
+  ['filter-bucket','filter-type','filter-market','filter-analyst','filter-size','filter-score','filter-flag']
+    .forEach(id => document.getElementById(id).value = '');
+  renderInventory();
+}
+
+function assignAnalyst(dealId, analyst) {
+  state.analysts[dealId] = analyst;
+  saveAnalysts();
+  renderInventory();
+}
+
+// ─── DETAIL ────────────────────────────────────────────────────────────────────
+function showDetail(dealId) {
+  const d = DEALS.find(x => x.id === dealId);
+  document.getElementById('inventory-view').style.display = 'none';
+  const dv = document.getElementById('detail-view');
+  dv.style.display = 'block';
+
+  const analyst = state.analysts[d.id] || 'Unassigned';
+
+  const scoreColor = d.overallScore >= 80 ? '#276749' : d.overallScore >= 65 ? '#7b6b00' : '#9b2c2c';
+  const isMissing = d.bucket === 'Missing Information';
+  const isException = d.bucket === 'Exception Review';
+
+  const conflictAlerts = d.conflicts.map(c =>
+    `<div class="conflict-alert"><span class="alert-icon">🚨</span><div><strong>Hard Data Conflict:</strong> ${c}</div></div>`
+  ).join('');
+
+  const softAlerts = d.softConflicts.map(c =>
+    `<div class="soft-alert"><span class="alert-icon">⚠️</span><div><strong>Verify Required:</strong> ${c}</div></div>`
+  ).join('');
+
+  const mlColor = d.mlSignal >= 70 ? '#276749' : d.mlSignal >= 50 ? '#7b6b00' : '#9b2c2c';
+
+  const scoreNumColor = d.overallScore >= 80 ? '#6ee7b7' : d.overallScore >= 65 ? '#fde68a' : '#fca5a5';
+  const sc = (n) => n >= 80 ? '#276749' : n >= 65 ? '#7b6b00' : '#9b2c2c';
+
+  dv.innerHTML = `
+    <button class="detail-back" onclick="showInventory()">← Back to Inventory</button>
+
+    ${conflictAlerts}${softAlerts}
+
+    <div class="detail-layout">
+
+      <!-- ── LEFT COLUMN ── -->
+      <div class="detail-main">
+
+        <!-- Header -->
+        <div class="detail-header-card">
+          <div style="flex:1;min-width:0">
+            <div style="margin-bottom:6px">${bucketBadge(d.bucket, d.bucketClass)} <span class="screen-chip ${d.screenClass}" style="margin-top:0">Screen: ${d.screen}</span></div>
+            <h2>${d.name}</h2>
+            <div class="deal-meta">
+              <span class="meta-chip">${d.address}</span>
+              <span class="meta-chip">${d.type} · ${d.subtype}</span>
+              <span class="meta-chip">Loan: ${d.loanAmount} · ${d.loanPurpose}</span>
+              <span class="meta-chip">Source: ${d.dealSource}</span>
+              <span class="meta-chip">Received: ${d.dateReceived}</span>
+              <span class="meta-chip">Analyst: <strong style="color:#fff">${analyst}</strong></span>
+            </div>
+          </div>
+          <div class="detail-score-block">
+            <div class="detail-score-num" style="color:${scoreNumColor}">${d.overallScore}</div>
+            <div class="detail-score-label">Priority Score</div>
+            <button class="btn-original" onclick="openSubmission('${d.mdFile}', '${d.name.replace(/'/g, "\\'")}')">📄 View Original</button>
+          </div>
+        </div>
+
+        <!-- AI Summary -->
+        <div class="ai-summary-card">
+          <h3>🤖 AI Summary</h3>
+          <div class="ai-narrative">${d.aiNarrative}</div>
+          <div style="margin-top:8px;padding:7px 10px;background:#f7f9fc;border-radius:7px;font-size:11.5px;color:#4a5568;line-height:1.45">
+            <strong style="color:#1e2761">Credit screen — ${d.screen}:</strong> ${d.screenWhy}
+          </div>
+          <div class="recommended-action">✅ ${d.recommendedAction}</div>
+        </div>
+
+        <!-- 4 Score Cards in one row -->
+        <div class="score-cards">
+
+          <div class="score-card">
+            <div class="score-card-header">
+              <div class="score-card-title">📊 Financial</div>
+              <div class="score-card-num" style="color:${sc(d.scores.financial)}">${d.scores.financial}</div>
+            </div>
+            <div class="kpi-row"><span class="kpi-label">DSCR</span><span class="kpi-value ${d.financialDetail.dscr.includes('1.3')||d.financialDetail.dscr.includes('1.4')?'ok':'warn'}">${d.financialDetail.dscr}</span></div>
+            <div class="kpi-row"><span class="kpi-label">LTV</span><span class="kpi-value ${parseInt(d.financialDetail.ltv)<=80?'ok':'warn'}">${d.financialDetail.ltv}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Occupancy</span><span class="kpi-value">${d.financialDetail.occupancy}</span></div>
+            <div class="kpi-row"><span class="kpi-label">NOI</span><span class="kpi-value">${d.financialDetail.noi}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Appraised</span><span class="kpi-value">${d.financialDetail.appraised}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Debt Service</span><span class="kpi-value">${d.financialDetail.debtService}</span></div>
+          </div>
+
+          <div class="score-card">
+            <div class="score-card-header">
+              <div class="score-card-title">👤 Sponsor</div>
+              <div class="score-card-num" style="color:${sc(d.scores.sponsor)}">${d.scores.sponsor}</div>
+            </div>
+            <div class="kpi-row"><span class="kpi-label">Net Worth</span><span class="kpi-value">${d.sponsorDetail.netWorth}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Liquidity</span><span class="kpi-value">${d.sponsorDetail.liquidity}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Coverage</span><span class="kpi-value">${d.sponsorDetail.liquidityCoverage}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Portfolio</span><span class="kpi-value">${d.sponsorDetail.portfolio}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Defaults</span><span class="kpi-value ${d.sponsorDetail.defaults==='None disclosed'?'ok':'warn'}">${d.sponsorDetail.defaults}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Relationship</span><span class="kpi-value">${d.sponsorDetail.relationship}</span></div>
+          </div>
+
+          <div class="score-card">
+            <div class="score-card-header">
+              <div class="score-card-title">📋 Completeness</div>
+              <div class="score-card-num" style="color:${sc(d.scores.completeness)}">${d.scores.completeness}</div>
+            </div>
+            <div class="kpi-row"><span class="kpi-label">T-12</span><span class="kpi-value ${d.completenessDetail.t12.startsWith('✓')?'ok':'bad'}">${d.completenessDetail.t12}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Rent Roll</span><span class="kpi-value ${d.completenessDetail.rentRoll.startsWith('✓')?'ok':d.completenessDetail.rentRoll.startsWith('⚠')?'warn':'bad'}">${d.completenessDetail.rentRoll}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Appraisal</span><span class="kpi-value ${d.completenessDetail.appraisal.startsWith('✓')?'ok':'bad'}">${d.completenessDetail.appraisal}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Missing</span><span class="kpi-value ${d.completenessDetail.missing==='None'?'ok':'bad'}">${d.completenessDetail.missing}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Conflicts</span><span class="kpi-value ${d.completenessDetail.conflicts==='None'?'ok':'warn'}">${d.completenessDetail.conflicts}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Confidence</span><span class="kpi-value">${d.completenessDetail.confidence}</span></div>
+          </div>
+
+          <div class="score-card">
+            <div class="score-card-header">
+              <div class="score-card-title">🎯 Strategic</div>
+              <div class="score-card-num" style="color:${sc(d.scores.strategic)}">${d.scores.strategic}</div>
+            </div>
+            <div class="kpi-row"><span class="kpi-label">Asset Fit</span><span class="kpi-value ${d.strategicDetail.assetFit.startsWith('✓')?'ok':'bad'}">${d.strategicDetail.assetFit}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Market</span><span class="kpi-value">${d.strategicDetail.market}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Loan Size</span><span class="kpi-value">${d.strategicDetail.loanSize}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Repeat Sponsor</span><span class="kpi-value">${d.strategicDetail.repeatSponsor}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Producer</span><span class="kpi-value">${d.strategicDetail.producerPriority}</span></div>
+            <div class="kpi-row"><span class="kpi-label">Queue Risk</span><span class="kpi-value ${d.strategicDetail.queueRisk.startsWith('Low')?'ok':'warn'}">${d.strategicDetail.queueRisk}</span></div>
+          </div>
+
+        </div>
+
+        <!-- Comments & Attachments -->
+        <div class="comments-card">
+          <h3>💬 Analyst Comments &amp; Attachments</h3>
+          <div id="comment-list">${renderComments(d.id)}</div>
+          <div class="comment-form">
+            <select class="analyst-select" id="comment-author">
+              ${ANALYSTS.filter(a => a !== 'Unassigned').map(a => `<option>${a}</option>`).join('')}
+            </select>
+            <textarea id="comment-text" rows="2" placeholder="Add a comment — verification notes, sponsor call summary, follow-ups…"></textarea>
+            <div class="comment-form-actions">
+              <label class="btn-attach">📎 Attach Files<input type="file" id="comment-files" multiple onchange="updateAttachLabel()"></label>
+              <span class="attach-count" id="attach-count"></span>
+              <button class="btn-post" onclick="addComment('${d.id}')">Post</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="disclaimer-footer">
+          Prioritization tool only — humans make all credit and approval decisions. No deal is auto-declined.
+        </div>
+      </div>
+
+      <!-- ── RIGHT COLUMN ── -->
+      <div class="detail-sidebar">
+
+        <!-- Actions -->
+        <div class="action-panel">
+          <h3>Actions</h3>
+          <button class="btn-action btn-secondary" onclick="openSubmission('${d.mdFile}', '${d.name.replace(/'/g, "\\'")}')">📄 View Original Submission</button>
+          <button class="btn-action btn-primary" onclick="alert('Assign deal')">⬤ Assign Deal</button>
+          <button class="btn-action btn-warning" onclick="alert('Request info')">📩 Request Missing Info</button>
+          <button class="btn-action btn-purple" onclick="alert('Send to Producer')">↗ Send to Producer</button>
+          <button class="btn-action btn-danger" onclick="alert('Send to Credit')">🔒 Send to Credit Review</button>
+          <button class="btn-action btn-secondary" onclick="alert('Add notes')">✏ Add Analyst Notes</button>
+          <button class="btn-action btn-secondary" onclick="alert('Update status')">↺ Update Status</button>
+        </div>
+
+        <!-- ML Signal -->
+        <div class="ml-card">
+          <h3>ML Pursuit Signal</h3>
+          <div class="ml-prob-display">
+            <div class="ml-pct" style="color:${mlColor}">${d.mlSignal}%</div>
+            <div class="ml-label-text">pursuit probability</div>
+          </div>
+          <div class="ml-reasoning-text">${d.mlReasoning}</div>
+          <div style="margin-top:8px;font-size:9.5px;color:#a0aec0;font-style:italic;line-height:1.4">
+            Illustrative placeholder — not a trained model. Production version would be trained on historical deal outcomes.
+          </div>
+        </div>
+
+      </div>
+    </div>
+  `;
+}
+
+function showInventory() {
+  document.getElementById('detail-view').style.display = 'none';
+  document.getElementById('inventory-view').style.display = 'block';
+  renderInventory();
+}
+
+// ─── INIT ──────────────────────────────────────────────────────────────────────
+function safeRenderInventory() {
+  try {
+    renderInventory();
+  } catch(e) {
+    const tbody = document.getElementById('deal-table-body');
+    if (tbody) tbody.innerHTML = `<tr><td colspan="15" style="padding:24px;text-align:center;color:#c53030">Error loading deals: ${e.message}. Please refresh the page.</td></tr>`;
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', safeRenderInventory);
+} else {
+  safeRenderInventory();
+}
+</script>
+</body>
+</html>
